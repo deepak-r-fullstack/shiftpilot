@@ -1,5 +1,7 @@
 import request from "supertest";
 import { createApp } from "../src/app";
+import { denverDate, denverTime, addDays } from "../src/utils/time";
+import { Visit } from "../src/models/visit.model";
 import { Proposal } from "../src/models/proposal.model";
 import { submitProposal } from "../src/services/proposals/proposal.service";
 import { newSession, priyaVisitsTomorrow } from "./helpers/fixtures";
@@ -38,6 +40,35 @@ describe("session and proposals API", () => {
       .set(auth);
     expect(res.status).toBe(200);
     expect(res.body.data[0]).toMatchObject({ code: visit.code, caregiverName: "Priya Nair" });
+  });
+
+  it("drafts a grid reassignment without changing the scheduled visit", async () => {
+    const [visit] = await priyaVisitsTomorrow(sandboxId);
+    const body = { visitCode: visit.code, expectedVersion: visit.version, date: denverDate(visit.start), caregiverCode: "CG-02" };
+    const res = await request(app).post("/api/proposals/schedule-move").set(auth).send(body).expect(200);
+    expect(res.body.data.changes[0]).toMatchObject({ kind: "assign", decision: "pending", after: { caregiverCode: "CG-02", start: visit.start.toISOString() } });
+    expect((await Visit.findOne({ sandboxId, code: visit.code }))?.caregiverCode).toBe(visit.caregiverCode);
+  });
+
+  it("moves an open assignment to another date at the original Denver hours", async () => {
+    const [visit] = await priyaVisitsTomorrow(sandboxId);
+    const date = addDays(denverDate(visit.start), 1);
+    const res = await request(app).post("/api/proposals/schedule-move").set(auth)
+      .send({ visitCode: visit.code, expectedVersion: visit.version, date, caregiverCode: null }).expect(200);
+    const { after, kind } = res.body.data.changes[0];
+    expect([kind, after.caregiverCode, denverDate(new Date(after.start)), denverTime(new Date(after.start)), denverTime(new Date(after.end))])
+      .toEqual(["move", null, date, denverTime(visit.start), denverTime(visit.end)]);
+  });
+
+  it("rejects stale, unchanged and rule-breaking drops without saving drafts", async () => {
+    const [visit] = await priyaVisitsTomorrow(sandboxId);
+    const body = { visitCode: visit.code, expectedVersion: visit.version, date: denverDate(visit.start), caregiverCode: visit.caregiverCode };
+    const before = await Proposal.countDocuments({ sandboxId });
+    const submit = (extra: object) => request(app).post("/api/proposals/schedule-move").set(auth).send({ ...body, ...extra });
+    await submit({}).expect(400);
+    await submit({ expectedVersion: visit.version + 1 }).expect(409);
+    await submit({ date: "2100-01-01" }).expect(422);
+    expect(await Proposal.countDocuments({ sandboxId })).toBe(before);
   });
 
   it("saves nothing when a change breaks a rule", async () => {

@@ -1,7 +1,7 @@
 import { Authorization } from "../../models/authorization.model";
 import { Service } from "../../models/service.model";
 import { Visit } from "../../models/visit.model";
-import { BadRequestError, NotFoundError } from "../../helpers/errors";
+import { BadRequestError, ConflictError, NotFoundError } from "../../helpers/errors";
 import { wallMinutes } from "../../utils/time";
 import { loadRuleContext, SiblingVisit, unitsLeft } from "./factsLoader";
 import { isLowRisk } from "./lowRisk";
@@ -19,6 +19,7 @@ export type ChangeKind = "assign" | "move" | "cancel" | "create";
 
 export interface ChangeInput {
   kind: ChangeKind;
+  expectedVersion?: number;
   visitCode?: string; // assign, move, cancel
   caregiverCode?: string | null; // assign (required), move / create (optional)
   start?: string; // ISO, move and create
@@ -129,6 +130,9 @@ export async function resolveChange(sandboxId: string, change: ChangeInput): Pro
   }
 
   const before = await loadVisit(sandboxId, change.visitCode);
+  if (change.expectedVersion !== undefined && before.version !== change.expectedVersion) {
+    throw new ConflictError("This visit changed. Close the move and select the updated visit.");
+  }
   if (change.kind === "cancel") return { before, after: { ...before, status: "cancelled" } };
   if (change.kind === "assign") {
     if (change.caregiverCode === undefined) throw new BadRequestError("Assigning a visit needs a caregiver (or null to leave it open).");

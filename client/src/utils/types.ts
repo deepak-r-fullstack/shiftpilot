@@ -34,6 +34,7 @@ export interface Client {
 export type VisitStatus = "scheduled" | "cancelled" | "completed";
 
 export interface Visit {
+  version: number;
   code: string;
   clientCode: string;
   clientName: string;

@@ -34,6 +34,8 @@ export const agencyService = {
 };
 
 export const proposalService = {
+  scheduleMove: (input: { visitCode: string; expectedVersion: number; caregiverCode: string | null; date: string }) =>
+    unwrap<Proposal>(apiClient.post("/proposals/schedule-move", input)),
   get: (id: string) => unwrap<Proposal>(apiClient.get(`/proposals/${id}`)),
   decide: (id: string, changeId: string, decision: "approve" | "reject") =>
     unwrap<Proposal>(apiClient.post(`/proposals/${id}/changes/${changeId}/decision`, { decision })),

@@ -106,6 +106,28 @@ try {
     await page.getByRole("button", { name: /Approve this week/ }).first().waitFor();
     await shot("5-build-review");
 
+    await page.getByRole("link", { name: /Back to the schedule/ }).click();
+    const chip = page.locator('td:not([data-caregiver="__open__"]) button[draggable="true"]').first();
+    await chip.waitFor();
+    const source = chip.locator("xpath=ancestor::td");
+    const day = await source.getAttribute("data-day");
+    const visitCode = (await chip.getAttribute("title")).split(" · ")[0];
+    if (label === "desktop") {
+      await chip.dragTo(page.locator(`td[data-day="${day}"][data-caregiver="__open__"]`));
+    } else {
+      await chip.press("Enter");
+      await page.getByLabel("Caregiver", { exact: true }).selectOption("");
+    }
+    await page.getByRole("dialog").waitFor();
+    await page.getByRole("button", { name: "Review move" }).click();
+    await page.getByText(/No schedule changes yet/).waitFor();
+    await page.getByRole("button", { name: "Approve all 1", exact: true }).click();
+    await page.getByRole("button", { name: /Apply 1 approved change/ }).click();
+    await page.getByText("Applied", { exact: true }).waitFor();
+    await page.getByRole("link", { name: /Back to the schedule/ }).click();
+    const movedChip = (caregiver) => page.locator(`td[data-day="${day}"][data-caregiver="${caregiver}"] button[title^="${visitCode} ·"]`);
+    await movedChip("__open__").waitFor();
+
     if (errors.length) throw new Error(`Browser errors on ${label}: ${errors.join("; ")}`);
     console.log(`${label}: journey passed`);
     await page.close();

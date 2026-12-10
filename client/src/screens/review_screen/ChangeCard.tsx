@@ -44,7 +44,7 @@ export const ChangeCard = ({ change, name, editable, busy, onDecide, onEdit }: C
     <article className={`rounded-lg border bg-sheet p-4 ${change.decision === "rejected" ? "border-line opacity-60" : "border-line"}`}>
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-brand">{KIND_LABEL[change.kind]}</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-brand">{change.kind === "assign" && !visit.caregiverCode ? "Leave visit open" : KIND_LABEL[change.kind]}</p>
           <h3 className="font-semibold">
             {name(visit.clientCode)} <span className="font-normal text-ink-faint">· {change.before?.visitCode ?? "new"}</span>
           </h3>

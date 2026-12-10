@@ -54,6 +54,7 @@ router.post(
 );
 
 // ---- proposals (review before anything changes) ----
+router.post("/proposals/schedule-move", apiLimiter, authenticateSession, validateRequest(proposalsController.scheduleMoveSchema), asyncHandler(proposalsController.proposeScheduleMove));
 router.get("/proposals/:id", apiLimiter, authenticateSession, asyncHandler(proposalsController.getProposalById));
 router.post(
   "/proposals/:id/approve-all",

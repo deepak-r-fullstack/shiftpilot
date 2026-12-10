@@ -12,6 +12,10 @@ A coordinator types a change in plain English: *"Priya is sick tomorrow, cover h
 
 ---
 
+## Move a visit on the schedule
+
+Drag a scheduled visit onto a caregiver and day, or select the visit and choose a caregiver and date. The **Open visits** row leaves it unassigned. Its Denver start and end times stay the same. Choose **Review move** to check the scheduling rules, then approve and apply the draft. You can also choose a date outside the visible week. This workflow works without an AI key.
+
 ## The 60-second demo
 
 Press the four story buttons in order:

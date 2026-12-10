@@ -65,7 +65,7 @@ export const ReviewScreen = () => {
       />
       {editable && (
         <p className="-mt-3 mb-5 text-sm text-ink-soft">
-          Every change below already passes every scheduling rule. Nothing changes in the schedule until you press Apply.
+          No schedule changes yet. Review the proposed visits and rule checks below, then approve and press Apply.
         </p>
       )}
 
