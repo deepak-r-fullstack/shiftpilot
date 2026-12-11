@@ -48,10 +48,15 @@ export const ApplyBar = ({ proposal, guard, approvedCount, pendingCount, applyin
         </div>
         <div className="flex flex-wrap gap-2">
           {guardUrl && (
-            <a href={guardUrl} target="_blank" rel="noreferrer">
-              <DisplayButton variant="secondary" icon={<ExternalLink className="h-4 w-4" />}>
-                {linkLabel}
-              </DisplayButton>
+            // A real link styled as a button: a <button> inside an <a> is invalid HTML and confuses keyboards and screen readers.
+            <a
+              href={guardUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center justify-center gap-2 rounded-md border border-line bg-sheet px-3.5 py-1.5 text-sm font-medium text-ink transition-colors hover:border-ink-faint"
+            >
+              <ExternalLink className="h-4 w-4" aria-hidden />
+              {linkLabel}
             </a>
           )}
           {undoHere && (
