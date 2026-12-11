@@ -218,7 +218,10 @@ export function createTools(ctx: AgentToolContext): ToolSet {
             visit = { id: record.code, clientId: record.clientCode, caregiverId: null, authorizationId: record.authorizationCode, serviceCode: record.serviceCode, start, end, units: wallMinutes(start, end) / (service?.unitMinutes ?? 15), status: "scheduled" as const };
             // Covering a visit: offer anyone but the person who has it. Moving it: they may keep it.
             if (!newTime && record.caregiverCode) exclude = [record.caregiverCode];
-            label = `${record.code}${newTime ? ` at ${describeTime(start)}` : ""}`;
+            // Name the visit the way a coordinator would ("Eleanor Wright's visit on Sat 12 Dec, 8:00"), not by its code.
+            const client = await Client.findOne({ sandboxId, code: record.clientCode }).lean<{ name?: string }>();
+            const visitName = `${client?.name ? `${client.name}'s visit` : `visit ${record.code}`} on ${describeTime(record.start)}`;
+            label = `${visitName}${newTime ? ` moved to ${describeTime(start)}` : ""}`;
           } else {
             if (!input.clientCode || !input.authorizationCode || !newTime) return { error: "Give a visitCode, or clientCode + authorizationCode + date + startTime + endTime." };
             const authorization = await Authorization.findOne({ sandboxId, code: input.authorizationCode.toUpperCase() }).lean();
