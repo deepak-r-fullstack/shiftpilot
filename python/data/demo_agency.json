@@ -1,0 +1,119 @@
+{
+  "about": "A small, hand-made copy of ShiftPilot's demo agency (100% made-up people). Same codes and story people as the TypeScript seed. Agency 'today' is 2026-11-14 (Saturday), so 'tomorrow' is Sunday 2026-11-15. Times are Denver time (-07:00 in November).",
+  "today": "2026-11-14",
+  "services": [
+    { "code": "PC-15", "name": "Personal care", "unitMinutes": 15, "requiredSkill": "personal_care" },
+    { "code": "HM-15", "name": "Homemaker", "unitMinutes": 15, "requiredSkill": "homemaker" },
+    { "code": "RC-60", "name": "Respite care", "unitMinutes": 60, "requiredSkill": "respite" }
+  ],
+  "caregivers": [
+    {
+      "code": "CG-01", "name": "Priya Nair", "skills": ["personal_care", "homemaker"],
+      "homeLocation": { "lat": 39.7392, "lng": -104.9903 },
+      "weeklyAvailability": [
+        { "day": "mon", "start": "07:00", "end": "17:00" }, { "day": "tue", "start": "07:00", "end": "17:00" },
+        { "day": "wed", "start": "07:00", "end": "17:00" }, { "day": "thu", "start": "07:00", "end": "17:00" },
+        { "day": "fri", "start": "07:00", "end": "17:00" }, { "day": "sat", "start": "07:00", "end": "17:00" },
+        { "day": "sun", "start": "07:00", "end": "17:00" }
+      ],
+      "timeOff": [], "maxHoursPerWeek": 40
+    },
+    {
+      "code": "CG-02", "name": "Daniel Brooks", "skills": ["personal_care", "homemaker", "respite"],
+      "homeLocation": { "lat": 39.7512, "lng": -104.9701 },
+      "weeklyAvailability": [
+        { "day": "mon", "start": "07:00", "end": "19:00" }, { "day": "tue", "start": "07:00", "end": "19:00" },
+        { "day": "wed", "start": "07:00", "end": "19:00" }, { "day": "thu", "start": "07:00", "end": "19:00" },
+        { "day": "fri", "start": "07:00", "end": "19:00" }, { "day": "sat", "start": "07:00", "end": "19:00" },
+        { "day": "sun", "start": "07:00", "end": "19:00" }
+      ],
+      "timeOff": [], "maxHoursPerWeek": 40
+    },
+    {
+      "code": "CG-03", "name": "Grace Okafor", "skills": ["personal_care", "homemaker", "respite"],
+      "homeLocation": { "lat": 39.7104, "lng": -105.0211 },
+      "weeklyAvailability": [
+        { "day": "mon", "start": "07:00", "end": "19:00" }, { "day": "tue", "start": "07:00", "end": "19:00" },
+        { "day": "wed", "start": "07:00", "end": "19:00" }, { "day": "thu", "start": "07:00", "end": "19:00" },
+        { "day": "fri", "start": "07:00", "end": "19:00" }, { "day": "sat", "start": "07:00", "end": "19:00" },
+        { "day": "sun", "start": "07:00", "end": "19:00" }
+      ],
+      "timeOff": [], "maxHoursPerWeek": 40
+    },
+    {
+      "code": "CG-04", "name": "Ravi Menon", "skills": ["personal_care", "homemaker", "respite"],
+      "homeLocation": { "lat": 39.7689, "lng": -105.0402 },
+      "weeklyAvailability": [
+        { "day": "mon", "start": "07:00", "end": "19:00" }, { "day": "tue", "start": "07:00", "end": "19:00" },
+        { "day": "wed", "start": "07:00", "end": "19:00" }, { "day": "thu", "start": "07:00", "end": "19:00" },
+        { "day": "fri", "start": "07:00", "end": "19:00" }, { "day": "sat", "start": "07:00", "end": "19:00" },
+        { "day": "sun", "start": "07:00", "end": "19:00" }
+      ],
+      "timeOff": [], "maxHoursPerWeek": 40
+    },
+    {
+      "code": "CG-05", "name": "Helen Park", "skills": ["homemaker"],
+      "homeLocation": { "lat": 39.6950, "lng": -104.9502 },
+      "weeklyAvailability": [
+        { "day": "tue", "start": "09:00", "end": "15:00" }, { "day": "thu", "start": "09:00", "end": "15:00" }
+      ],
+      "timeOff": [], "maxHoursPerWeek": 20
+    },
+    {
+      "code": "CG-07", "name": "Maria Lopez", "skills": ["personal_care"],
+      "homeLocation": { "lat": 39.7801, "lng": -104.9805 },
+      "weeklyAvailability": [
+        { "day": "mon", "start": "08:00", "end": "16:00" }, { "day": "tue", "start": "08:00", "end": "16:00" },
+        { "day": "wed", "start": "08:00", "end": "16:00" }, { "day": "thu", "start": "08:00", "end": "16:00" },
+        { "day": "fri", "start": "08:00", "end": "16:00" }
+      ],
+      "timeOff": [], "maxHoursPerWeek": 38
+    },
+    {
+      "code": "CG-08", "name": "Maria Chen", "skills": ["personal_care", "homemaker"],
+      "homeLocation": { "lat": 39.7255, "lng": -104.9310 },
+      "weeklyAvailability": [
+        { "day": "sat", "start": "09:00", "end": "15:00" }, { "day": "sun", "start": "09:00", "end": "15:00" }
+      ],
+      "timeOff": [], "maxHoursPerWeek": 24
+    },
+    {
+      "code": "CG-10", "name": "Ben Carter", "skills": ["homemaker"],
+      "homeLocation": { "lat": 39.6802, "lng": -105.0005 },
+      "weeklyAvailability": [
+        { "day": "mon", "start": "08:00", "end": "16:00" }, { "day": "wed", "start": "08:00", "end": "16:00" },
+        { "day": "fri", "start": "08:00", "end": "16:00" }, { "day": "sun", "start": "08:00", "end": "16:00" }
+      ],
+      "timeOff": [
+        { "start": "2026-11-15T00:00:00-07:00", "end": "2026-11-18T00:00:00-07:00", "reason": "Vacation" }
+      ],
+      "maxHoursPerWeek": 36
+    }
+  ],
+  "clients": [
+    { "code": "CL-01", "name": "Asha Patel", "town": "Cedar Ridge", "location": { "lat": 39.7450, "lng": -104.9600 }, "preferredCaregiverCodes": [] },
+    { "code": "CL-02", "name": "Mohan Rao", "town": "Pine Hollow", "location": { "lat": 39.7702, "lng": -104.9950 }, "preferredCaregiverCodes": ["CG-07"] },
+    { "code": "CL-03", "name": "Eleanor Wright", "town": "Red Mesa", "location": { "lat": 39.7301, "lng": -105.0102 }, "preferredCaregiverCodes": ["CG-01"] },
+    { "code": "CL-04", "name": "Harold Jensen", "town": "Willow Creek", "location": { "lat": 39.7405, "lng": -104.9755 }, "preferredCaregiverCodes": ["CG-01"] },
+    { "code": "CL-05", "name": "Margaret Ellis", "town": "Silver Bend", "location": { "lat": 39.7150, "lng": -104.9850 }, "preferredCaregiverCodes": ["CG-01"] },
+    { "code": "CL-06", "name": "Ruth Bennett", "town": "Aspen Flats", "location": { "lat": 39.7020, "lng": -105.0300 }, "preferredCaregiverCodes": [] }
+  ],
+  "authorizations": [
+    { "code": "AU-01", "clientCode": "CL-01", "serviceCode": "PC-15", "startDate": "2026-11-15", "endDate": "2027-05-08", "totalUnits": 400, "maxUnitsPerVisit": null, "maxUnitsPerWeek": 20 },
+    { "code": "AU-02", "clientCode": "CL-02", "serviceCode": "PC-15", "startDate": "2026-08-16", "endDate": "2027-02-13", "totalUnits": 416, "maxUnitsPerVisit": null, "maxUnitsPerWeek": null },
+    { "code": "AU-03", "clientCode": "CL-03", "serviceCode": "PC-15", "startDate": "2026-09-15", "endDate": "2027-03-15", "totalUnits": 416, "maxUnitsPerVisit": null, "maxUnitsPerWeek": null },
+    { "code": "AU-04", "clientCode": "CL-04", "serviceCode": "PC-15", "startDate": "2026-09-05", "endDate": "2027-03-05", "totalUnits": 312, "maxUnitsPerVisit": null, "maxUnitsPerWeek": null },
+    { "code": "AU-05", "clientCode": "CL-05", "serviceCode": "PC-15", "startDate": "2026-08-26", "endDate": "2027-02-23", "totalUnits": 416, "maxUnitsPerVisit": null, "maxUnitsPerWeek": null },
+    { "code": "AU-06", "clientCode": "CL-06", "serviceCode": "PC-15", "startDate": "2026-07-17", "endDate": "2027-01-14", "totalUnits": 12, "maxUnitsPerVisit": null, "maxUnitsPerWeek": null }
+  ],
+  "visits": [
+    { "code": "V-1001", "clientCode": "CL-03", "caregiverCode": "CG-01", "authorizationCode": "AU-03", "serviceCode": "PC-15", "start": "2026-11-15T08:00:00-07:00", "end": "2026-11-15T10:00:00-07:00", "units": 8, "status": "scheduled" },
+    { "code": "V-1002", "clientCode": "CL-04", "caregiverCode": "CG-01", "authorizationCode": "AU-04", "serviceCode": "PC-15", "start": "2026-11-15T10:30:00-07:00", "end": "2026-11-15T12:00:00-07:00", "units": 6, "status": "scheduled" },
+    { "code": "V-1003", "clientCode": "CL-05", "caregiverCode": "CG-01", "authorizationCode": "AU-05", "serviceCode": "PC-15", "start": "2026-11-15T13:00:00-07:00", "end": "2026-11-15T15:00:00-07:00", "units": 8, "status": "scheduled" },
+    { "code": "V-1004", "clientCode": "CL-06", "caregiverCode": "CG-08", "authorizationCode": "AU-06", "serviceCode": "PC-15", "start": "2026-11-15T09:00:00-07:00", "end": "2026-11-15T11:00:00-07:00", "units": 8, "status": "scheduled" },
+    { "code": "V-1005", "clientCode": "CL-02", "caregiverCode": "CG-03", "authorizationCode": "AU-02", "serviceCode": "PC-15", "start": "2026-11-15T14:00:00-07:00", "end": "2026-11-15T16:00:00-07:00", "units": 8, "status": "cancelled" },
+    { "code": "V-1006", "clientCode": "CL-02", "caregiverCode": "CG-07", "authorizationCode": "AU-02", "serviceCode": "PC-15", "start": "2026-11-16T10:00:00-07:00", "end": "2026-11-16T12:00:00-07:00", "units": 8, "status": "scheduled" },
+    { "code": "V-1007", "clientCode": "CL-02", "caregiverCode": "CG-07", "authorizationCode": "AU-02", "serviceCode": "PC-15", "start": "2026-11-19T10:00:00-07:00", "end": "2026-11-19T12:00:00-07:00", "units": 8, "status": "scheduled" },
+    { "code": "V-1008", "clientCode": "CL-03", "caregiverCode": null, "authorizationCode": "AU-03", "serviceCode": "PC-15", "start": "2026-11-18T08:00:00-07:00", "end": "2026-11-18T10:00:00-07:00", "units": 8, "status": "scheduled" }
+  ]
+}
