@@ -1,0 +1,26 @@
+[project]
+name = "shiftpilot-py"
+version = "0.1.0"
+description = "ShiftPilot version 2: the home care scheduling agent rebuilt in Python with RAG, LangChain and LangGraph."
+authors = [{ name = "Deepak R" }]
+license = "MIT"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2.7",
+    "langgraph>=1.0",
+]
+# Later steps add their own packages here (LEARN.md says which, and when).
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
