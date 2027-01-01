@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowDown, ArrowRight, Check, ChevronDown, Pencil, X } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowRight, Check, ChevronDown, Pencil, ShieldCheck, X } from "lucide-react";
 import { DisplayBadge, DisplayButton, Tone } from "components/display_components";
 import { formatDay, formatTimeRange } from "utils/helper_functions/format";
 import { ChangeDecision, ProposedChange, VisitSnapshot } from "utils/types";
@@ -24,6 +24,39 @@ const VisitLine = ({ visit, name }: { visit: VisitSnapshot; name: (code: string 
     </p>
   </div>
 );
+
+/**
+ * Why this change was suggested. The assistant writes the sentence, so code compares its facts with the
+ * agency's records: a right one is marked as checked, a wrong one is corrected in front of the coordinator.
+ */
+const Reason = ({ change }: { change: ProposedChange }) => {
+  const reason = change.reasons.join(" ");
+  const status = change.reasonCheck?.status;
+  if (!reason && !change.facts) return null;
+  if (status === "wrong") {
+    return (
+      <div className="mt-3 rounded-md border border-waiting/30 bg-waiting-tint px-3 py-2 text-sm" role="note">
+        <p className="flex items-start gap-2 font-semibold text-waiting">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /> Part of the assistant's reason was wrong
+        </p>
+        <p className="mt-1">{change.reasonCheck!.problems.join(" ")}</p>
+        {change.facts && <p className="mt-1 text-ink-soft">From the records: {change.facts}.</p>}
+      </div>
+    );
+  }
+  return (
+    <div className="mt-3 rounded-md bg-paper px-3 py-2 text-sm">
+      {reason && <p>{reason}</p>}
+      {status === "checked" ? (
+        <p className="mt-1 flex items-center gap-1 text-xs text-done">
+          <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden /> Facts checked against your records
+        </p>
+      ) : (
+        change.facts && <p className={`text-xs text-ink-soft ${reason ? "mt-1" : ""}`}>From your records: {change.facts}</p>
+      )}
+    </div>
+  );
+};
 
 interface ChangeCardProps {
   change: ProposedChange;
@@ -63,7 +96,7 @@ export const ChangeCard = ({ change, name, editable, busy, onDecide, onEdit }: C
         )}
       </div>
 
-      {change.reasons.length > 0 && <p className="mt-3 rounded-md bg-paper px-3 py-2 text-sm">{change.reasons.join(" ")}</p>}
+      <Reason change={change} />
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-3 text-sm text-ink-soft">

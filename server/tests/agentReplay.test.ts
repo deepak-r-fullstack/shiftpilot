@@ -49,6 +49,22 @@ describe("AgentReplay recording", () => {
     expect(run.end).toHaveBeenCalledTimes(1);
   });
 
+  it("records what the AI was asked, so a step can be forked in AgentReplay", async () => {
+    env.AGENTREPLAY_API_KEY = "ar_test";
+    setModelOverride(script());
+    await request(app).post("/api/requests").set(auth).send({ text: "Show Priya's visits tomorrow" }).expect(200);
+    const steps = run.step.mock.calls.map(([step]) => step);
+    const [first, second] = steps.filter((step) => step.type === "llm");
+    expect(first.input.system).toContain("You are ShiftPilot");
+    expect(first.input.messages).toEqual([{ role: "user", content: "Show Priya's visits tomorrow" }]);
+    expect(first.output).toContain("Use find_visits with");
+    expect(first).toMatchObject({ tokens: 120, costUsd: expect.any(Number), durationMs: expect.any(Number) });
+    // The second AI step shows what the tool answered.
+    expect(second.input.messages.map((m: { role: string }) => m.role)).toEqual(["user", "assistant", "user"]);
+    expect(second.input.messages[2].content).toContain("find_visits returned");
+    expect(second.input.messages[2].content).toContain("Priya Nair");
+  });
+
   it("links an applied plan to its AgentGuard action", async () => {
     env.AGENTREPLAY_API_KEY = "ar_test";
     env.AGENTGUARD_URL = "https://guard.test";

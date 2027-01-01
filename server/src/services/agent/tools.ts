@@ -30,7 +30,8 @@ export interface AgentToolContext {
   requestId: string | null;
   emit: Emit;
   // Filled in by the tools; read by the agent loop.
-  state: { proposalId: string | null; proposalSummary: string; changeCount: number; asked: boolean };
+  // reasonFixesLeft: how often a reason that does not match the records is sent back to be corrected.
+  state: { proposalId: string | null; proposalSummary: string; changeCount: number; asked: boolean; reasonFixesLeft?: number };
 }
 
 // Built plans wait here until submit_proposal uses them. Kept outside one run, so
@@ -256,10 +257,18 @@ export function createTools(ctx: AgentToolContext): ToolSet {
         windowStart: TIME,
         windowEnd: TIME,
         visitMinutes: z.number().int().min(15).max(720).optional().describe("Only if the coordinator asked for a fixed visit length"),
+        caregiver: z.string().max(60).optional().describe("Only if the coordinator asked for someone: their name or code. They get every visit they can take; others cover the rest."),
       }),
       execute: async (input) =>
         safely(async () => {
-          const plan = await buildPlan(sandboxId, { ...input, days: input.days as any });
+          const { caregiver, ...schedule } = input;
+          let preferredCaregiverCode: string | undefined;
+          if (caregiver) {
+            const found = resolveByName((await people()).caregivers, caregiver);
+            if (found.kind !== "found") return found;
+            preferredCaregiverCode = found.item.code;
+          }
+          const plan = await buildPlan(sandboxId, { ...schedule, days: schedule.days as any, preferredCaregiverCode });
           const planId = keepPlan(sandboxId, plan);
           const open = plan.visits.filter((v) => !v.caregiverCode).length;
           const caregivers = [...new Set(plan.visits.map((v) => v.caregiverName).filter(Boolean))];
@@ -280,7 +289,7 @@ export function createTools(ctx: AgentToolContext): ToolSet {
 
     submit_proposal: tool({
       description:
-        "Save the plan for the coordinator to review. Every change is checked against every rule together; if any fails, nothing is saved and you get the reasons. Call once, at the end.",
+        "Save the plan for the coordinator to review. Every change is checked against every rule together; if any fails, nothing is saved and you get the reasons. The facts in each reason (distance, past visits, times) are checked against the records too. Call once, at the end.",
       inputSchema: z.object({
         summary: z.string().min(3).max(300).describe("One sentence the coordinator reads first"),
         changes: z.array(agentChange.extend({ reason: z.string().max(300) })).max(60).default([]),
@@ -298,7 +307,18 @@ export function createTools(ctx: AgentToolContext): ToolSet {
             );
           }
           if (all.length === 0) return { error: "There is nothing to propose." };
-          const result = await submitProposal(sandboxId, ctx.requestId, summary, all);
+          const mayFix = (ctx.state.reasonFixesLeft ?? 0) > 0;
+          const result = await submitProposal(sandboxId, ctx.requestId, summary, all, { refuseWrongReasons: mayFix });
+          if (!result.ok && result.wrongReasons) {
+            ctx.state.reasonFixesLeft = (ctx.state.reasonFixesLeft ?? 0) - 1;
+            const count = result.wrongReasons.length;
+            emit({ type: "tool", name: "submit_proposal", summary: `${count} reason${count === 1 ? " does" : "s do"} not match the records; correcting ${count === 1 ? "it" : "them"}` });
+            return {
+              saved: false,
+              wrongReasons: result.wrongReasons.map((w) => ({ changeNumber: w.index + 1, problems: w.problems })),
+              nextStep: "The changes are fine. Send the same plan again with these reasons corrected, using only facts the tools gave you.",
+            };
+          }
           if (!result.ok) {
             emit({ type: "tool", name: "submit_proposal", summary: `The rules refused ${result.failures.length} change${result.failures.length === 1 ? "" : "s"}; fixing the plan` });
             return { saved: false, refused: result.failures.map((f) => ({ changeNumber: f.index + 1, problems: f.messages })) };

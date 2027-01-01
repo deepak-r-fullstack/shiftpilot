@@ -80,8 +80,18 @@ try {
     page.on("pageerror", (err) => errors.push(err.message));
     const shot = (name) => page.screenshot({ path: path.join(shots, `${label}-${name}.png`), fullPage: false });
 
+    // How the assistant is tested: open to anyone, before starting the demo.
+    const noSidewaysScroll = async (where) => {
+      if (!(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))) throw new Error(`${where} scrolls sideways on ${label}`);
+    };
     await page.goto(`http://localhost:${APP_PORT}/`);
     await shot("1-welcome");
+    await page.getByRole("link", { name: "How the assistant is tested" }).click();
+    await page.getByRole("heading", { name: "How the assistant is tested" }).waitFor();
+    await page.getByText(/No score has been published yet|The latest score/).first().waitFor();
+    await noSidewaysScroll("The testing page");
+    await shot("1b-how-it-is-tested");
+    await page.getByRole("link", { name: "Back to the start" }).click();
     await page.getByRole("button", { name: "Start the demo" }).click();
     await page.waitForURL("**/schedule");
     await page.getByRole("cell", { name: /Priya Nair/ }).or(page.getByText("Priya Nair")).first().waitFor();
@@ -91,6 +101,9 @@ try {
     await page.getByRole("button", { name: /Priya is sick/ }).click();
     await page.waitForURL("**/proposals/**", { timeout: 30000 });
     await page.getByRole("heading", { name: "Review the plan" }).waitFor();
+    // Every reason in this plan states facts, and code has checked them.
+    await page.getByText("Facts checked against your records").nth(2).waitFor();
+    await noSidewaysScroll("The review page");
     await shot("3-review");
     await page.getByRole("button", { name: /Approve all/ }).click();
     await page.getByRole("button", { name: /Apply 3 approved changes/ }).click();

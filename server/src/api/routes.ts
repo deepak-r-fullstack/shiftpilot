@@ -10,6 +10,7 @@ import * as scheduleController from "../controllers/schedule.controller";
 import * as proposalsController from "../controllers/proposals.controller";
 import * as requestsController from "../controllers/requests.controller";
 import * as internalController from "../controllers/internal.controller";
+import * as evalsController from "../controllers/evals.controller";
 import * as mcpController from "../controllers/mcp.controller";
 import { requireInternalSecret } from "../middlewares/internalSecret.middleware";
 
@@ -82,6 +83,9 @@ router.post("/proposals/:id/apply", apiLimiter, authenticateSession, asyncHandle
 router.post("/proposals/:id/undo", apiLimiter, authenticateSession, asyncHandler(proposalsController.undo));
 router.get("/proposals/:id/guard-status", apiLimiter, authenticateSession, asyncHandler(proposalsController.getGuardStatus));
 router.post("/integrations/wake", apiLimiter, asyncHandler(proposalsController.wakeAgentGuard));
+
+// ---- how good the agent is: the last published score of the real model ----
+router.get("/evals", apiLimiter, asyncHandler(evalsController.getEvals));
 
 // ---- MCP: the agent's read-and-propose tools for any MCP client (Bearer = demo session token) ----
 router.post("/mcp", agentLimiter, authenticateSession, asyncHandler(mcpController.handleMcpRequest));

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { agencyService, proposalService, requestService } from "utils/services/api_services/shiftpilot_service";
+import { agencyService, evalService, proposalService, requestService } from "utils/services/api_services/shiftpilot_service";
 import { getErrorMessage } from "utils/services/api_services/apiClient";
 import { showToast } from "utils/store/toastStore";
 import { ProposalStatus } from "utils/types";
@@ -39,6 +39,11 @@ export function useNames() {
 
 export function useRequestOptions() {
   return useQuery({ queryKey: queryKeys.options, queryFn: () => requestService.options().then((r) => r.data) });
+}
+
+/** How well the AI did the last time all 30 test requests were run. */
+export function useEvals() {
+  return useQuery({ queryKey: ["evals"], queryFn: () => evalService.latest().then((r) => r.data), staleTime: Infinity });
 }
 
 const WAITING: ProposalStatus[] = ["applying", "pending_approval"];

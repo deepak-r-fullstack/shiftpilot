@@ -3,6 +3,12 @@ import { denverTime, wallMinutes, weekKey } from "../../utils/time";
 import { allPassed, checkVisit, RuleContext } from "./ruleChecker";
 import { CaregiverFacts, VisitFacts } from "./types";
 
+/** How well a caregiver knows a client, in words. A visit that is only planned is never called a past visit. */
+export function historyText(pastVisits: number, plannedVisits: number): string {
+  if (pastVisits > 0) return `${pastVisits} past visit${pastVisits === 1 ? "" : "s"} with this client`;
+  return plannedVisits > 0 ? "already scheduled with this client" : "new to this client";
+}
+
 // ---------------------------------------------------------------------------
 // Who could take this visit? Only caregivers who pass EVERY rule are returned,
 // ranked so the coordinator's usual choice comes first: someone the client
@@ -24,7 +30,8 @@ export interface FindCandidatesInput {
   visit: VisitFacts;
   caregivers: CaregiverFacts[];
   contextFor: (caregiver: CaregiverFacts) => RuleContext;
-  visitsWithClient: (caregiverId: string) => number;
+  visitsWithClient: (caregiverId: string) => number; // past and planned: both mean "they know each other"
+  pastVisitsWithClient?: (caregiverId: string) => number; // only visits that already happened, for the wording
   limit?: number;
 }
 
@@ -49,7 +56,7 @@ export function findCandidates(input: FindCandidatesInput): Candidate[] {
     const visitsWithClient = input.visitsWithClient(caregiver.id);
     const score = (visitsWithClient > 0 ? KNOWS_CLIENT : 0) + distanceKm * PER_KM + hoursLeftThisWeek * PER_SPARE_HOUR;
 
-    const knows = visitsWithClient > 0 ? `${visitsWithClient} past visit${visitsWithClient === 1 ? "" : "s"} with this client` : "new to this client";
+    const pastVisits = input.pastVisitsWithClient?.(caregiver.id) ?? visitsWithClient;
     candidates.push({
       caregiverId: caregiver.id,
       name: caregiver.name,
@@ -57,7 +64,7 @@ export function findCandidates(input: FindCandidatesInput): Candidate[] {
       visitsWithClient,
       hoursLeftThisWeek: Math.round(hoursLeftThisWeek * 10) / 10,
       score: Math.round(score * 100) / 100,
-      facts: `free ${denverTime(visit.start)}–${denverTime(visit.end)}, has the skill, ${distanceKm} km away, ${knows}`,
+      facts: `free ${denverTime(visit.start)}–${denverTime(visit.end)}, has the skill, ${distanceKm} km away, ${historyText(pastVisits, visitsWithClient - pastVisits)}`,
     });
   }
   return candidates.sort((a, b) => b.score - a.score).slice(0, input.limit ?? 5);

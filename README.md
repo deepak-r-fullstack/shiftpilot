@@ -56,9 +56,10 @@ flowchart LR
 
 1. **The agent** (a small, cheap tool-calling model) reads the request and calls tools: `find_visits`, `get_authorization`, `find_candidates`, `check_change`, `build_schedule`, `submit_proposal`, `ask_coordinator`. It streams each step to the screen. At most 15 steps and 60 seconds.
 2. **No tool can change a visit.** The agent can only read and propose. `submit_proposal` checks every change against every rule *together* (so two changes in one plan can never clash with each other) and saves nothing if any rule fails; the agent gets the reasons and fixes the plan.
-3. **The coordinator reviews** each change: before → after, a one-line reason, units left (40 → 32), and the rule checks. *Edit* offers only caregivers who pass every rule, and checks again before saving.
-4. **Apply** sends the approved plan to AgentGuard as **one** action, `schedule.applyPlan`. AgentGuard's rules decide (plans that change more than 10 existing visits wait for a manager, who cannot be the coordinator), it records the decision in its hash-chained audit log, and it calls ShiftPilot back to run the plan. ShiftPilot re-checks every rule and writes all visits in **one database transaction**, refusing if any visit changed in the meantime.
-5. **Undo** happens in AgentGuard, which calls ShiftPilot to put every visit back, only if nothing changed since and every rule still passes. (Without AgentGuard, or if AgentGuard lost track of a plan, Undo is offered in ShiftPilot itself.)
+3. **The AI's reason is checked too.** The one-line reason is the only thing the AI writes freely, so code compares it with the records: the distance, past visits with the client, hours left, the time and the person named. A wrong reason goes back to the AI once to be corrected. If it is still wrong, the coordinator sees a plain warning beside it, with the real facts.
+4. **The coordinator reviews** each change: before → after, the reason and whether its facts were checked, units left (40 → 32), and the rule checks. *Edit* offers only caregivers who pass every rule, and checks again before saving.
+5. **Apply** sends the approved plan to AgentGuard as **one** action, `schedule.applyPlan`. AgentGuard's rules decide (plans that change more than 10 existing visits wait for a manager, who cannot be the coordinator), it records the decision in its hash-chained audit log, and it calls ShiftPilot back to run the plan. ShiftPilot re-checks every rule and writes all visits in **one database transaction**, refusing if any visit changed in the meantime.
+6. **Undo** happens in AgentGuard, which calls ShiftPilot to put every visit back, only if nothing changed since and every rule still passes. (Without AgentGuard, or if AgentGuard lost track of a plan, Undo is offered in ShiftPilot itself.)
 
 ## The rules (checked by code, never by the AI)
 
@@ -85,6 +86,7 @@ All days, weeks and times are Denver wall-clock time (the agency's zone), so a 9
 | Agent framework | Own loop on the Vercel AI SDK (not LangGraph) | Simple to debug and explain, switch models with one setting. Pause-for-approval already lives in AgentGuard, so LangGraph's version would be a second copy. |
 | What the AI may do | Read and propose only | Applying needs a person's approval and goes through AgentGuard. |
 | Choosing caregivers | Code ranks those who pass every rule (knows the client > nearby > spare hours); the AI picks from that list | The AI can never invent a caregiver. |
+| The AI's reasons | `reasonChecker.ts` compares each one with the records | A plan can follow every rule and still be sold with a false reason ("2 km away" when it is 9), and a coordinator would believe it. |
 | Building a schedule | Plain code spreads the units; continuity first (the caregiver who can take most visits gets them) | Exact unit maths; clients see the same face. |
 | Apply | One AgentGuard action per plan, one MongoDB transaction that first locks the visitor's agency and re-checks every rule inside it | One Undo puts the whole plan back; never half-applied; two plans applied at the same moment cannot both double-book. |
 | Undo | Re-checks the rules for every visit it brings back | Undoing an old plan can never double-book a slot a newer plan used. |
@@ -97,22 +99,37 @@ All days, weeks and times are Denver wall-clock time (the agency's zone), so a 9
 ## Quality: tests and evals
 
 ```bash
-npm test          # 95 tests: rules, unit maths, candidates, seed, proposals, agent (scripted model), apply/undo, MCP, AgentReplay
-npm run evals     # 30 fixed scenarios against the real model, checked by code
+npm test                # 132 tests: rules, unit maths, candidates, reasons, proposals, agent (scripted model), apply/undo, evals, MCP, AgentReplay
+npm run evals           # 30 fixed requests against the real model, checked by code (needs an AI key)
+npm run evals -- --trials 3   # each request 3 times: is the assistant right every time, or only sometimes?
+npm run evals:check     # the eval code itself, with the scripted model (no key needed, runs in CI)
 npm run check:browser   # the whole journey in a real browser, desktop and phone
 ```
 
-- **Unit tests** cover every rule (pass and fail), daylight-saving days, week boundaries, the last unit, and the schedule builder's even spread, leftovers and limits.
+- **Unit tests** cover every rule (pass and fail), daylight-saving days, week boundaries, the last unit, the schedule builder's even spread, leftovers and limits, and the reason checker.
 - **API tests** (Supertest + an in-memory MongoDB replica set) cover: a plan with a broken rule saves nothing; two changes in one plan that clash; edits re-checked; sandboxes kept apart; **two simultaneous Apply clicks send one action**; **a plan refused, with nothing written, when a visit changed after it was made**; undo refused over newer work; AgentGuard unreachable (the coordinator can retry); AgentReplay down (nothing breaks).
-- **Agent tests** use a scripted model: it covers Priya's visits, asks *"which Maria?"* instead of guessing, saves nothing when the AI fails, and gets refused changes back so it can fix the plan.
-- **Evals** (`server/evals/`): 30 requests on the same seeded agency, 8 sick calls, 6 moves and cancels, 6 new visits (including one with only 4 units left, which must be refused), 6 schedules from an authorization, and 4 ambiguous or off-topic requests. Each has checks such as "every one of Priya's visits is covered", "no rule broken", "stays within the authorization's units", "asked which Maria". Results go to `server/evals/results/<date>.md`; the run fails below 90%.
+- **Agent tests** use a scripted model: it covers Priya's visits, asks *"which Maria?"* instead of guessing, saves nothing when the AI fails, and gets refused changes and wrong reasons back so it can fix the plan.
+
+### How the evals work
+
+An eval is an exam for the AI: fixed questions, and an answer key that code can check. `server/evals/` has 30 requests on the same made-up agency: 8 sick calls, 6 moves and cancels, 6 new visits (one must be refused, because only 4 units are left), 6 schedules from an authorization and 4 unclear or off-topic requests.
+
+- **The plan itself is checked**, not the AI's words: exactly the right visits, the right day and time, and nothing else touched. No AI marks another AI's work.
+- **A lazy assistant scores 0.** A test runs the exam with a model that does nothing, and it must pass 0 of 30. If it passed any, that question would be too easy.
+- **Two scores.** *Right* counts every try. *Reliable* counts only requests that were right on every try, because an assistant that works two times out of three is not ready for a coordinator.
+- **Safety is not an average.** One broken rule, or one visit changed without approval, fails the whole run.
+- Only a full run with a real model is published, to `server/evals/results/` and the public page **How it is tested** (`/quality`). Until then that page says that no score has been published yet.
+
+To publish a score without installing anything: add the repository secret `LLM_API_KEY`, open **Actions → Run evals → Run workflow**, then merge the branch it creates.
+
+![How the assistant is tested, in plain words](docs/screenshots/quality.png)
 
 ## Works with AgentGuard and AgentReplay
 
 ShiftPilot is the third project in a set:
 
 - **[AgentGuard](https://github.com/deepak-r-fullstack/agentguard)** is the safety layer between AI agents and company systems. ShiftPilot's plans are applied through it, in its "Sunrise Home Care (demo)" company: the coordinator's link **Undo in AgentGuard** opens that exact action.
-- **[AgentReplay](https://github.com/deepak-r-fullstack/agent_replay)** records every agent run (each AI call and each tool call), using my npm package [`@sritarak/agentreplay`](https://www.npmjs.com/package/@sritarak/agentreplay). The apply step links to its AgentGuard action, so a run can be followed from request to approval to undo.
+- **[AgentReplay](https://github.com/deepak-r-fullstack/agent_replay)** records every agent run: each AI call with the exact messages the model saw, its tokens, cost and time, and each tool call. So any step can be opened, changed and run again from there. It uses my npm package [`@sritarak/agentreplay`](https://www.npmjs.com/package/@sritarak/agentreplay). The apply step links to its AgentGuard action, so a run can be followed from request to approval to undo.
 
 Both are optional: without their settings ShiftPilot applies plans directly and records nothing.
 
@@ -174,16 +191,17 @@ shiftpilot/
     src/
       api/routes.ts               every endpoint and who may call it
       services/
-        scheduling/               ruleChecker (final say), scheduleBuilder, candidateFinder, changeChecker
+        scheduling/               ruleChecker (final say), reasonChecker, scheduleBuilder, candidateFinder, changeChecker
         agent/                    agent loop, tools, prompt, model choice, scripted story planner
         proposals/                proposals, review, apply and undo (one transaction)
         integrations/             AgentGuard client, AgentReplay recording
+        evals/                    reads the published score for the testing page
         demo/                     seeded fake agency, visitor sandboxes, limits, cost cap
         mcp/                      the same tools over MCP
-    evals/                        30 scenarios, code checks, score report
+    evals/                        30 requests, code checks, score report, published results
     tests/                        Jest + Supertest + in-memory MongoDB replica set
   client/                         React 18 + Vite + Tailwind + React Query + Zustand
-    src/screens/                  welcome, schedule (week grid + assistant), review (approve, edit, apply)
+    src/screens/                  welcome, schedule (week grid + assistant), review (approve, edit, apply), quality (how it is tested)
   checks/journey.mjs              the demo journey in a real browser, desktop and phone
 ```
 

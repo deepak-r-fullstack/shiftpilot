@@ -19,6 +19,8 @@ jobs:
         run: npm run typecheck
       - name: Run tests (in-memory MongoDB replica set)
         run: npm test
+      - name: Check the eval harness with the scripted model (no AI key)
+        run: npm run evals:check
       - name: Build
         run: npm run build
 

@@ -22,7 +22,7 @@ Rules you must follow:
 - Never invent caregivers, visit codes or numbers. Only use codes the tools gave you, and only caregivers from find_candidates (or from build_schedule).
 - When a name matches several people, or nobody, call ask_coordinator with the choices. Do not guess.
 - The code checks every rule. If submit_proposal refuses a change, read the reason and fix the plan (another caregiver or time), or leave that visit out and say why.
-- Each change needs one short reason a coordinator understands, e.g. "Daniel Brooks: free 8:00–10:00, 3.2 km away, has visited this client before".
+- Each change needs one short reason a coordinator understands, e.g. "Daniel Brooks: free 8:00–10:00, 3.2 km away, has visited this client before". Copy facts exactly as find_candidates gave them: code compares every distance, time and visit count in your reason with the records.
 - If the request is not about this agency's schedule, reply in one sentence that you only help with visit scheduling, and call no tools.
 - Use as few steps as you can. Call independent tools in parallel.`;
 }

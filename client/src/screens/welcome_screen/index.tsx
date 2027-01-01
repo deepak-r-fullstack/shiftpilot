@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { CalendarClock, CheckCircle2, ShieldCheck, Sparkles } from "lucide-react";
 import { DisplayButton, DisplayError } from "components/display_components";
 import { sessionService } from "utils/services/api_services/shiftpilot_service";
@@ -80,7 +80,8 @@ export const WelcomeScreen = () => {
         <p className="mt-6 text-sm text-ink-faint">
           Built by Deepak R with MERN and TypeScript. Works with{" "}
           <a className="underline hover:text-ink" href="https://agentguard.sritaraksolutions.in" target="_blank" rel="noreferrer">AgentGuard</a> (approvals and undo) and{" "}
-          <a className="underline hover:text-ink" href="https://agentreplay.sritaraksolutions.in" target="_blank" rel="noreferrer">AgentReplay</a> (recordings of every AI run).
+          <a className="underline hover:text-ink" href="https://agentreplay.sritaraksolutions.in" target="_blank" rel="noreferrer">AgentReplay</a> (recordings of every AI run).{" "}
+          <Link className="underline hover:text-ink" to="/quality">How the assistant is tested</Link>
         </p>
       </div>
     </div>

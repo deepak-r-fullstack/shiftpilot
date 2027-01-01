@@ -9,5 +9,8 @@ server/env/*.env
 client/.env.local
 *.tsbuildinfo
 
+# Partial or scripted eval runs are never a real score, so they are not committed
+server/evals/results/unpublished.md
+
 # Browser QA artifacts
 checks/screenshots/

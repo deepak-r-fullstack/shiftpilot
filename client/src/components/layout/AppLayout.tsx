@@ -39,7 +39,10 @@ export const AppLayout = () => {
             <span className="text-lg font-semibold tracking-tight">ShiftPilot</span>
             <span className="hidden text-sm text-ink-faint sm:inline">Sunrise Home Care (demo)</span>
           </Link>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1 sm:gap-3">
+            <Link to="/quality" className="hidden rounded-md px-2 py-1.5 text-sm font-medium text-ink-soft hover:bg-ink/5 hover:text-ink sm:block">
+              How it is tested
+            </Link>
             {coordinator && (
               <p className="hidden text-right text-sm leading-tight md:block">
                 <span className="font-semibold">{coordinator.name}</span>

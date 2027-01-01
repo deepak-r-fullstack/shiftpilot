@@ -7,6 +7,7 @@ import {
   Caregiver,
   Client,
   Coordinator,
+  Evals,
   GuardInfo,
   Proposal,
   RequestOptions,
@@ -50,6 +51,10 @@ export const proposalService = {
 
 export const requestService = {
   options: () => unwrap<RequestOptions>(apiClient.get("/requests/options")),
+};
+
+export const evalService = {
+  latest: () => unwrap<Evals>(apiClient.get("/evals")),
 };
 
 /**

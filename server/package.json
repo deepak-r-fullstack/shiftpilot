@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "seed": "tsx src/scripts/seed.ts",
     "evals": "tsx evals/run.ts",
+    "evals:check": "FAKE_AI=stories tsx evals/run.ts --only=sick-01,move-01,add-01,build-01",
     "test": "jest --runInBand"
   },
   "dependencies": {
