@@ -25,7 +25,7 @@ Press the four story buttons in order:
 | 1 | "Set up Asha Patel's visits Mon/Wed/Fri mornings 9 to 11 using her personal care authorization" | Spreads her 400 authorized units evenly over 6 months (never above 20 a week), gives every visit the same caregiver where the rules allow, and proposes ~75 visits, grouped by week |
 | 2 | "Priya is sick tomorrow, cover her visits" | Finds Priya's 3 visits and gives each one to someone free, qualified and close by |
 | 3 | "Mohan Rao cancelled Thursday, move it to Friday same time if possible" | Moves the visit, keeping his caregiver if they are free on Friday |
-| 4 | "Add a 2-hour personal care visit for Asha next Tuesday afternoon" | Checks her units, picks a caregiver, proposes the new visit |
+| 4 | "Add a 2-hour personal care visit for Mohan Rao next Tuesday afternoon" | Checks his units, picks a caregiver, proposes the new visit |
 
 Then review the plan, press **Apply**, and follow the link to **Undo in AgentGuard**.
 
@@ -99,7 +99,7 @@ All days, weeks and times are Denver wall-clock time (the agency's zone), so a 9
 ## Quality: tests and evals
 
 ```bash
-npm test                # 132 tests: rules, unit maths, candidates, reasons, proposals, agent (scripted model), apply/undo, evals, MCP, AgentReplay
+npm test                # 134 tests: rules, unit maths, candidates, reasons, proposals, agent (scripted model), apply/undo, evals, MCP, AgentReplay
 npm run evals           # 30 fixed requests against the real model, checked by code (needs an AI key)
 npm run evals -- --trials 3   # each request 3 times: is the assistant right every time, or only sometimes?
 npm run evals:check     # the eval code itself, with the scripted model (no key needed, runs in CI)

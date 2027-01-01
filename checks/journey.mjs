@@ -118,6 +118,17 @@ try {
     await page.waitForURL("**/proposals/**", { timeout: 60000 });
     await page.getByRole("button", { name: /Approve this week/ }).first().waitFor();
     await shot("5-build-review");
+    await page.getByRole("button", { name: /Approve all/ }).first().click();
+    await page.getByRole("button", { name: /Apply \d+ approved changes/ }).click();
+    await page.getByText("Applied", { exact: true }).waitFor();
+
+    // Stories 3 and 4 still give a plan after the whole schedule was applied.
+    for (const story of [/Mr. Rao moves a visit/, /Add a visit for Mr. Rao/]) {
+      await page.getByRole("link", { name: /Back to the schedule/ }).click();
+      await page.getByRole("button", { name: story }).click();
+      await page.waitForURL("**/proposals/**", { timeout: 30000 });
+      await page.getByRole("heading", { name: "Review the plan" }).waitFor();
+    }
 
     await page.getByRole("link", { name: /Back to the schedule/ }).click();
     const chip = page.locator('td:not([data-caregiver="__open__"]) button[draggable="true"]').first();

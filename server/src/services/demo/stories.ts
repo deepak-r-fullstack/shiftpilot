@@ -4,7 +4,8 @@ export const STORIES = [
   { key: "build-asha", title: "Build Asha's schedule", text: "Set up Asha Patel's visits Mon/Wed/Fri mornings 9 to 11 using her personal care authorization" },
   { key: "priya-sick", title: "Priya is sick", text: "Priya is sick tomorrow, cover her visits" },
   { key: "rao-move", title: "Mr. Rao moves a visit", text: "Mohan Rao cancelled Thursday, move it to Friday same time if possible" },
-  { key: "asha-add", title: "Add a visit for Asha", text: "Add a 2-hour personal care visit for Asha next Tuesday afternoon" },
+  // Not Asha: her schedule from step 1 uses every unit she is authorized for, so one more visit would rightly be refused.
+  { key: "rao-add", title: "Add a visit for Mr. Rao", text: "Add a 2-hour personal care visit for Mohan Rao next Tuesday afternoon" },
 ] as const;
 
 export type StoryKey = (typeof STORIES)[number]["key"];
