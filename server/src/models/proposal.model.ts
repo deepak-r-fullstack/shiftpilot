@@ -20,11 +20,22 @@ const visitSnapshotSchema = new Schema(
 
 const ruleResultSchema = new Schema({ rule: String, passed: Boolean, message: String }, { _id: false });
 
+// Whether the facts in the AI's reason match the agency's records (checked by code).
+const reasonCheckSchema = new Schema(
+  {
+    status: { type: String, enum: ["checked", "wrong", "nothing_to_check"], default: "nothing_to_check" },
+    problems: { type: [String], default: [] },
+  },
+  { _id: false }
+);
+
 const proposedChangeSchema = new Schema({
   kind: { type: String, enum: ["assign", "move", "cancel", "create"], required: true },
   before: { type: visitSnapshotSchema, default: null },
   after: { type: visitSnapshotSchema, default: null },
   reasons: { type: [String], default: [] },
+  facts: { type: String, default: "" }, // the same kind of facts, written by code from the records
+  reasonCheck: { type: reasonCheckSchema, default: undefined },
   ruleResults: { type: [ruleResultSchema], default: [] },
   unitsLeftBefore: { type: Number, default: null },
   unitsLeftAfter: { type: Number, default: null },

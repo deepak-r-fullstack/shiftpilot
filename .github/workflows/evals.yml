@@ -1,0 +1,67 @@
+# The 30 test requests against a real AI model, started by hand: Actions > Run evals > Run workflow.
+# Needs one repository secret, LLM_API_KEY (Settings > Secrets and variables > Actions).
+# The score is saved on a new branch; merging it publishes it on the website ("How it is tested").
+name: Run evals
+
+on:
+  workflow_dispatch:
+    inputs:
+      provider:
+        description: AI provider
+        type: choice
+        options: [anthropic, openai]
+        default: anthropic
+      model:
+        description: Model name (empty for the app's default)
+        required: false
+        default: ""
+      trials:
+        description: Tries per request (3 shows how reliable it is; each try costs AI money)
+        type: choice
+        options: ["1", "3", "5"]
+        default: "3"
+
+permissions:
+  contents: write
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Run the 30 requests
+        id: evals
+        # A low score still has to be saved and read, so it fails the job only at the end.
+        continue-on-error: true
+        env:
+          LLM_PROVIDER: ${{ inputs.provider }}
+          LLM_MODEL: ${{ inputs.model }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          TRIALS: ${{ inputs.trials }}
+        run: npm run evals -- --trials="$TRIALS"
+      - name: Save the score on a new branch
+        env:
+          BRANCH: evals/run-${{ github.run_id }}
+        run: |
+          if [ -z "$(git status --porcelain server/evals/results)" ]; then
+            echo "No score was written. Is the LLM_API_KEY secret set?" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          REPORT=$(git status --porcelain server/evals/results | awk '{print $2}' | grep '\.md$' | head -1)
+          cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add server/evals/results
+          git commit -m "Publish eval results"
+          git push origin "$BRANCH"
+          echo "[Open a pull request to publish this score]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$BRANCH?expand=1)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Fail when the score is too low
+        if: steps.evals.outcome == 'failure'
+        run: exit 1

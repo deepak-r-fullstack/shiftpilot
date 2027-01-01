@@ -154,6 +154,7 @@ export function generateAgency(seed: number, today: string): AgencyData {
     weeklyLimit: boolean;
     preferred?: string;
     usedUpTo?: number; // leave exactly this many units free
+    keepFree?: number; // leave at least this many units free
   }
   const patterns: Pattern[] = [];
   let authNumber = 0;
@@ -172,8 +173,9 @@ export function generateAgency(seed: number, today: string): AgencyData {
   asha.maxUnitsPerWeek = 20;
 
   // AU-02: Mohan Rao, Monday and Thursday mornings, so Friday is free for the move story.
+  // He keeps units for a few more visits, for the story that adds one.
   const raoStart = addDays(today, -90);
-  patterns.push({ auth: newAuth(FIXTURES.mohanRao, "PC-15", raoStart, sixMonthsFrom(raoStart)), days: ["mon", "thu"], startTime: "10:00", units: 8, weeklyLimit: false });
+  patterns.push({ auth: newAuth(FIXTURES.mohanRao, "PC-15", raoStart, sixMonthsFrom(raoStart)), days: ["mon", "thu"], startTime: "10:00", units: 8, weeklyLimit: false, keepFree: 24 });
 
   // AU-03..05: Priya's three clients, each with a visit tomorrow.
   const priyaTimes = [
@@ -264,6 +266,7 @@ export function generateAgency(seed: number, today: string): AgencyData {
 
     const used = data.visits.filter((v) => v.authorizationCode === auth.code).reduce((sum, v) => sum + v.units, 0);
     auth.totalUnits = pattern.usedUpTo !== undefined ? used + pattern.usedUpTo : Math.ceil((used * (1 + random() * 0.15)) / 4) * 4;
+    if (pattern.keepFree) auth.totalUnits = Math.max(auth.totalUnits, used + pattern.keepFree);
     if (pattern.weeklyLimit) auth.maxUnitsPerWeek = pattern.units * pattern.days.length + pick([0, 2, 4]);
     if (preferred && !client.preferredCaregiverCodes.includes(preferred)) client.preferredCaregiverCodes.push(preferred);
   }

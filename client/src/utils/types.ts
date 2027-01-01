@@ -74,6 +74,12 @@ export interface RuleResult {
   message: string;
 }
 
+/** Whether the facts in the assistant's reason match the agency's records (checked by code). */
+export interface ReasonCheck {
+  status: "checked" | "wrong" | "nothing_to_check";
+  problems: string[];
+}
+
 export interface VisitSnapshot {
   visitCode: string | null;
   clientCode: string;
@@ -95,6 +101,8 @@ export interface ProposedChange {
   before: VisitSnapshot | null;
   after: VisitSnapshot | null;
   reasons: string[];
+  facts?: string;
+  reasonCheck?: ReasonCheck;
   ruleResults: RuleResult[];
   unitsLeftBefore: number | null;
   unitsLeftAfter: number | null;
@@ -122,6 +130,45 @@ export interface GuardInfo {
   guardUrl: string | null;
   agentGuardConnected: boolean;
   canUndoHere: boolean;
+}
+
+export interface EvalGroup {
+  key: string;
+  label: string;
+  count: number;
+  example: string;
+}
+
+export interface EvalScenario {
+  id: string;
+  group: string;
+  text: string;
+  passed: number;
+  trials: number;
+  failure: string | null;
+}
+
+export interface EvalReport {
+  ranAt: string;
+  model: string;
+  summary: {
+    scenarios: number;
+    trialsPerScenario: number;
+    passRate: number;
+    reliableRate: number;
+    unsafe: number;
+    reasonsSentBack: number;
+    wrongReasonsSaved: number;
+    medianMs: number;
+    slowestMs: number;
+    usd: number;
+  };
+  scenarios: EvalScenario[];
+}
+
+export interface Evals {
+  groups: EvalGroup[];
+  report: EvalReport | null;
 }
 
 export interface Candidate {

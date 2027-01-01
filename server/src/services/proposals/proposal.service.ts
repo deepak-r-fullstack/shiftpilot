@@ -3,6 +3,7 @@ import { BadRequestError, ConflictError, NotFoundError, RuleBreakError } from ".
 import { Proposal, ProposalDoc } from "../../models/proposal.model";
 import { findCandidatesForVisit } from "../scheduling/candidates.service";
 import { ChangeInput, CheckedChange, checkChange, factsOf, resolveChange, VisitShape } from "../scheduling/changeChecker";
+import { ChangeFacts, loadChangeFacts } from "../scheduling/changeFacts";
 import { SiblingVisit, unitsLeft } from "../scheduling/factsLoader";
 import { failedMessages } from "../scheduling/ruleChecker";
 import { RuleResult } from "../scheduling/types";
@@ -21,7 +22,15 @@ export interface ProposalFailure {
   results: RuleResult[];
 }
 
-export type SubmitResult = { ok: true; proposal: ProposalDoc } | { ok: false; failures: ProposalFailure[] };
+/** A reason that says something the records do not. */
+export interface WrongReason {
+  index: number;
+  problems: string[];
+}
+
+export type SubmitResult =
+  | { ok: true; proposal: ProposalDoc }
+  | { ok: false; failures: ProposalFailure[]; wrongReasons?: WrongReason[] };
 
 const temporaryId = (index: number) => `new-${index + 1}`;
 
@@ -37,12 +46,14 @@ export async function checkAll(sandboxId: string, changes: ChangeInput[]): Promi
   return Promise.all(changes.map((change, index) => checkChange(sandboxId, change, siblingsFrom(afters, index))));
 }
 
-function toStoredChange(checked: CheckedChange, reasons: string[]) {
+function toStoredChange(checked: CheckedChange, reasons: string[], { facts, reasonCheck }: ChangeFacts) {
   return {
     kind: checked.input.kind,
     before: checked.before,
     after: checked.after,
     reasons,
+    facts,
+    reasonCheck,
     ruleResults: checked.ruleResults,
     unitsLeftBefore: checked.unitsLeftBefore,
     unitsLeftAfter: checked.unitsLeftAfter,
@@ -86,7 +97,10 @@ export async function submitProposal(
   sandboxId: string,
   requestId: string | null,
   summary: string,
-  changes: ProposedChangeInput[]
+  changes: ProposedChangeInput[],
+  // The agent gets one chance to correct a reason that does not match the records. After that (and for
+  // plans nobody can correct) the plan is saved with the mistake marked, never hidden.
+  options: { refuseWrongReasons?: boolean } = {}
 ): Promise<SubmitResult> {
   if (changes.length === 0) throw new BadRequestError("A plan needs at least one change.");
   if (changes.length > 200) throw new BadRequestError("A plan can have at most 200 changes.");
@@ -94,7 +108,12 @@ export async function submitProposal(
   const failures = checked.flatMap((c, index) => (c.ok ? [] : [{ index, messages: failedMessages(c.ruleResults), results: c.ruleResults }]));
   if (failures.length > 0) return { ok: false, failures };
 
-  const stored = checked.map((c, index) => toStoredChange(c, (changes[index].reasons ?? []).map((r) => r.slice(0, 300)).slice(0, 5)));
+  const reasons = changes.map((change) => (change.reasons ?? []).map((r) => r.slice(0, 300)).slice(0, 5));
+  const facts = await loadChangeFacts(sandboxId, checked.map((c, index) => ({ before: c.before, after: c.after, reasons: reasons[index] })));
+  const wrongReasons = facts.flatMap((f, index) => (f.reasonCheck.status === "wrong" ? [{ index, problems: f.reasonCheck.problems }] : []));
+  if (options.refuseWrongReasons && wrongReasons.length > 0) return { ok: false, failures: [], wrongReasons };
+
+  const stored = checked.map((c, index) => toStoredChange(c, reasons[index], facts[index]));
   const proposal = await Proposal.create({
     sandboxId,
     requestId: requestId ? new Types.ObjectId(requestId) : null,
@@ -197,11 +216,19 @@ export async function editChange(sandboxId: string, proposalId: string, changeId
   if (!checked.ok) {
     throw new RuleBreakError(failedMessages(checked.ruleResults)[0] ?? "This change breaks a rule.", { ruleResults: checked.ruleResults });
   }
+  // The AI's reason was about its own choice. Once a person picks something else, it no longer applies.
+  const sameCaregiver = checked.after?.caregiverCode === after.caregiverCode;
+  const sameTime = checked.after?.start.getTime() === after.start.getTime() && checked.after?.end.getTime() === after.end.getTime();
+  const reasons = sameCaregiver && sameTime ? change.reasons : [`You changed the ${sameCaregiver ? "time" : sameTime ? "caregiver" : "caregiver and time"}.`];
+  const [{ facts, reasonCheck }] = await loadChangeFacts(sandboxId, [{ before: checked.before, after: checked.after, reasons }]);
   const updated = await Proposal.findOneAndUpdate(
     { _id: proposalId, sandboxId, status: "draft", "changes._id": changeId },
     {
       $set: {
         "changes.$.kind": input.kind,
+        "changes.$.reasons": reasons,
+        "changes.$.facts": facts,
+        "changes.$.reasonCheck": reasonCheck,
         "changes.$.after": checked.after,
         "changes.$.ruleResults": checked.ruleResults,
         "changes.$.unitsLeftBefore": checked.unitsLeftBefore,

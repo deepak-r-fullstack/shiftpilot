@@ -50,6 +50,11 @@ describe("demo agency generator", () => {
     }
   });
 
+  it("keeps hours free for the story that adds a visit for Mr. Rao", () => {
+    const used = data.visits.filter((visit) => visit.authorizationCode === "AU-02").reduce((sum, visit) => sum + visit.units, 0);
+    expect(data.authorizations.find((auth) => auth.code === "AU-02")!.totalUnits - used).toBeGreaterThanOrEqual(24);
+  });
+
   it("has the story fixtures", () => {
     const tomorrow = addDays(TODAY, 1);
     const priyaTomorrow = data.visits.filter((v) => v.caregiverCode === FIXTURES.priya && denverDate(v.start) === tomorrow);

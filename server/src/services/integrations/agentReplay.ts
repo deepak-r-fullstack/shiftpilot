@@ -8,7 +8,7 @@ import { logger, serializeError } from "../../utils/logger";
 // ---------------------------------------------------------------------------
 
 export interface RecordingHandle {
-  llm(step: { name: string; input?: unknown; output?: unknown; model?: string; tokens?: number }): void;
+  llm(step: { name: string; input?: unknown; output?: unknown; model?: string; tokens?: number; costUsd?: number; durationMs?: number }): void;
   tool(name: string, input: unknown, output: unknown): void;
   link(name: string, actionId: string, url: string): void;
   end(): void;

@@ -1,5 +1,7 @@
 import { Caregiver } from "../../models/caregiver.model";
 import { Visit } from "../../models/visit.model";
+import { agencyToday } from "../../utils/clock";
+import { dayRangeOfDate } from "../../utils/time";
 import { Candidate, findCandidates } from "./candidateFinder";
 import { loadRuleContext, SiblingVisit } from "./factsLoader";
 import { toCaregiverFacts } from "./mappers";
@@ -22,17 +24,19 @@ export async function findCandidatesForVisit(
     })
   );
 
-  const history = await Visit.aggregate<{ _id: string; count: number }>([
+  const today = dayRangeOfDate(agencyToday()).from;
+  const history = await Visit.aggregate<{ _id: string; count: number; past: number }>([
     { $match: { sandboxId, clientCode: visit.clientId, caregiverCode: { $ne: null }, status: { $ne: "cancelled" } } },
-    { $group: { _id: "$caregiverCode", count: { $sum: 1 } } },
+    { $group: { _id: "$caregiverCode", count: { $sum: 1 }, past: { $sum: { $cond: [{ $lt: ["$start", today] }, 1, 0] } } } },
   ]);
-  const counts = new Map(history.map((row) => [row._id, row.count]));
+  const counts = new Map(history.map((row) => [row._id, row]));
 
   return findCandidates({
     visit,
     caregivers,
     contextFor: (caregiver) => contexts.get(caregiver.id)!,
-    visitsWithClient: (code) => counts.get(code) ?? 0,
+    visitsWithClient: (code) => counts.get(code)?.count ?? 0,
+    pastVisitsWithClient: (code) => counts.get(code)?.past ?? 0,
     limit: options.limit,
   });
 }
